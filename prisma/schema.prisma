@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  POLICE_STATION
+  ADMIN
+}
+
+model Admin {
+  id             String          @id @default(uuid())
+  name           String
+  email          String          @unique
+  password       String
+  role           Role            @default(ADMIN)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  policeStations PoliceStation[]
+}
+
+model PoliceStation {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(POLICE_STATION)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  admin     Admin?    @relation(fields: [adminId], references: [id])
+  adminId   String
+  licenses  License[]
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+model License {
+  id String @id @default(uuid())
+
+  // Personal Details
+  holderName   String
+  fatherName   String
+  dob          DateTime
+  mobileNumber String
+  address      String
+
+  // License Details
+  licenseNumber  String   @unique
+  licenseType    String?
+  weaponType     String?
+  weaponSerialNo String
+  issueDate      DateTime
+  validityDate   DateTime
+
+  status              LicenseStatus @default(ACTIVE)
+  // police station details
+  policeStationName   String?
+  beatArea            String?
+  verificationOfficer String?
+
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  documents        Document[]
+  renewalHistories RenewalHistory[]
+
+  policeStationId String
+  policeStation   PoliceStation? @relation(fields: [policeStationId], references: [id])
+}
+
+enum DocumentType {
+  ID_PROOF
+  ADDRESS_PROOF
+  LICENSE_COPY
+  WEAPON_PHOTO
+  PERSON_PHOTO
+}
+
+model Document {
+  id        String  @id @default(uuid())
+  licenseId String
+  license   License @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  documentType DocumentType
+  fileUrl      String
+  uploadedAt   DateTime     @default(now())
+}
+
+model RenewalHistory {
+  id        String  @id @default(uuid())
+  licenseId String
+  license   License @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  oldExpiryDate DateTime
+  newExpiryDate DateTime
+
+  renewedAt DateTime @default(now())
+}
